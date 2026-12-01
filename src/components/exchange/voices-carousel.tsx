@@ -1,0 +1,279 @@
+"use client";
+
+import { useReducedMotion } from "framer-motion";
+import { Play, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { cn } from "@/lib/utils";
+
+/**
+ * Founders' voices: square films drifting slowly sideways.
+ *
+ * The row breathes as it moves: the film nearest the centre is full size and the ones
+ * towards either edge shrink and soften, so the strip reads as a gentle lens rather than
+ * a flat line of tiles. Films play muted (each has its words burned in) and only while
+ * they are on screen; the sound button on any film brings it to the centre, holds the
+ * row still and plays it aloud.
+ *
+ * The row is an ordinary horizontal scroller, so it can also be swiped, trackpad-scrolled
+ * or dragged. Under reduced motion nothing drifts or autoplays: each film waits for a tap.
+ */
+
+export interface VoiceClip {
+  name: string;
+  role: string;
+  src: string;
+  poster: string;
+}
+
+/** Pixels per frame at 60fps. */
+const SPEED = 0.35;
+/** Smallest a film gets at the edges, as a fraction of the centre one. */
+const MIN_SCALE = 0.68;
+
+export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; label: string }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const reduce = Boolean(useReducedMotion());
+  // Which card (by index in the doubled list) is playing aloud, if any.
+  const [speaking, setSpeaking] = useState<number | null>(null);
+  const speakingRef = useRef<number | null>(null);
+  // A card the row should glide to, set when someone asks to hear it.
+  const target = useRef<number | null>(null);
+
+  // Two copies of the set, so the drift can loop without a seam.
+  const cards = [...clips, ...clips];
+
+  useEffect(() => {
+    speakingRef.current = speaking;
+  }, [speaking]);
+
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const items = [...el.querySelectorAll<HTMLLIElement>("[data-card]")];
+    const videos = items.map((item) => item.querySelector("video")!);
+
+    const half = () => el.scrollWidth / 2;
+    const centreOf = (i: number) => items[i].offsetLeft + items[i].offsetWidth / 2;
+
+    // Start with the first film of the second copy in the middle.
+    let pos = centreOf(clips.length) - el.clientWidth / 2;
+    el.scrollLeft = pos;
+
+    let paused = false;
+    let onScreen = true;
+    let dragging = false;
+    let moved = 0;
+    let dragX = 0;
+    let dragStart = 0;
+
+    const io = new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting));
+    io.observe(el);
+
+    const pause = () => (paused = true);
+    const resume = () => {
+      if (!dragging) paused = false;
+    };
+    const onScroll = () => {
+      if (el.scrollLeft >= half()) el.scrollLeft -= half();
+      else if (el.scrollLeft <= 0) el.scrollLeft += half();
+      if (Math.abs(el.scrollLeft - pos) > 2) {
+        pos = el.scrollLeft;
+        target.current = null;
+      }
+    };
+
+    // Mouse drag; touch and trackpads already scroll natively. A drag never counts as
+    // a click on the sound button underneath it.
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      dragging = paused = true;
+      moved = 0;
+      dragX = e.clientX;
+      dragStart = el.scrollLeft;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!dragging) return;
+      moved = Math.max(moved, Math.abs(e.clientX - dragX));
+      if (moved > 4) {
+        el.setPointerCapture(e.pointerId);
+        el.style.cursor = "grabbing";
+        el.scrollLeft = dragStart - (e.clientX - dragX);
+      }
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      el.style.cursor = "";
+      pos = el.scrollLeft;
+    };
+    const onClickCapture = (e: MouseEvent) => {
+      if (moved > 4) {
+        e.stopPropagation();
+        e.preventDefault();
+        moved = 0;
+      }
+    };
+
+    let frame = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = (now - last) / (1000 / 60);
+      last = now;
+      const speakingIndex = speakingRef.current;
+
+      if (target.current !== null) {
+        // Glide the chosen film to the centre.
+        const goal = centreOf(target.current) - el.clientWidth / 2;
+        pos += (goal - pos) * Math.min(1, 0.1 * dt);
+        el.scrollLeft = pos;
+        if (Math.abs(goal - pos) < 1) target.current = null;
+      } else if (!paused && !reduce && speakingIndex === null && onScreen) {
+        pos += SPEED * dt;
+        if (pos >= half()) pos -= half();
+        el.scrollLeft = pos;
+      }
+
+      // Breathe: size, softness and stacking follow distance from the centre.
+      const mid = el.scrollLeft + el.clientWidth / 2;
+      const reach = el.clientWidth / 2 + items[0].offsetWidth / 2;
+      items.forEach((item, i) => {
+        const d = Math.min(1, Math.abs(centreOf(i) - mid) / reach);
+        const ease = Math.cos((d * Math.PI) / 2);
+        const scale = MIN_SCALE + (1 - MIN_SCALE) * ease;
+        item.style.transform = `scale(${scale.toFixed(4)})`;
+        item.style.opacity = (0.45 + 0.55 * ease).toFixed(3);
+        item.style.zIndex = String(Math.round(ease * 100));
+
+        // Only films in view play; the one speaking aloud keeps going regardless.
+        const video = videos[i];
+        const visible = d < 0.98 && onScreen;
+        const shouldPlay = i === speakingIndex || (visible && !reduce);
+        if (shouldPlay && video.paused) video.play().catch(() => {});
+        else if (!shouldPlay && !video.paused) video.pause();
+      });
+
+      // If the speaking film is scrolled away, let it fall quiet again.
+      if (speakingIndex !== null) {
+        const d = Math.abs(centreOf(speakingIndex) - mid) / reach;
+        if (d > 1) {
+          speakingRef.current = null;
+          setSpeaking(null);
+        }
+      }
+
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+
+    el.addEventListener("scroll", onScroll, { passive: true });
+    el.addEventListener("mouseenter", pause);
+    el.addEventListener("mouseleave", resume);
+    el.addEventListener("touchstart", pause, { passive: true });
+    el.addEventListener("touchend", resume);
+    el.addEventListener("focusin", pause);
+    el.addEventListener("focusout", resume);
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
+    el.addEventListener("click", onClickCapture, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      io.disconnect();
+      el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("mouseenter", pause);
+      el.removeEventListener("mouseleave", resume);
+      el.removeEventListener("touchstart", pause);
+      el.removeEventListener("touchend", resume);
+      el.removeEventListener("focusin", pause);
+      el.removeEventListener("focusout", resume);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
+      el.removeEventListener("click", onClickCapture, true);
+    };
+  }, [clips.length, reduce]);
+
+  // Sound follows `speaking`: one film aloud at a time, everything else muted.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    el.querySelectorAll("video").forEach((video, i) => {
+      video.muted = i !== speaking;
+      if (i === speaking) video.currentTime = 0;
+    });
+  }, [speaking]);
+
+  const toggle = (i: number) => {
+    if (speaking === i) {
+      setSpeaking(null);
+      return;
+    }
+    target.current = i;
+    setSpeaking(i);
+  };
+
+  // The scroller clips what overflows it, so it carries extra padding (offset by a
+  // negative margin) to leave the films' shadows room to fall softly.
+  return (
+    <section aria-label={label} className="relative">
+      <div
+        ref={scroller}
+        className="relative -my-10 cursor-grab overflow-x-auto overscroll-x-contain py-14 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <ul className="relative flex w-max items-center">
+          {cards.map((clip, i) => {
+            const copy = i >= clips.length;
+            const aloud = speaking === i;
+            return (
+              <li
+                key={i}
+                data-card
+                aria-hidden={copy || undefined}
+                className="relative w-[clamp(15rem,24vw,22rem)] shrink-0 px-2 will-change-transform"
+              >
+                <div className="relative aspect-square overflow-hidden rounded-[1.75rem] bg-exchange-mist shadow-[0_24px_50px_-28px_rgba(6,45,43,0.6)]">
+                  <video
+                    src={clip.src}
+                    poster={clip.poster}
+                    muted
+                    loop
+                    playsInline
+                    preload="none"
+                    aria-label={`${clip.name}, ${clip.role}`}
+                    className="size-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => toggle(i)}
+                    tabIndex={copy ? -1 : undefined}
+                    aria-pressed={aloud}
+                    className={cn(
+                      "absolute top-3 right-3 inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-bold shadow-sm transition-colors",
+                      aloud ? "bg-exchange text-white" : "bg-white/90 text-exchange-ink hover:bg-white",
+                    )}
+                  >
+                    {aloud ? (
+                      <Volume2 className="size-4" aria-hidden />
+                    ) : reduce ? (
+                      <Play className="size-4" aria-hidden />
+                    ) : (
+                      <VolumeX className="size-4" aria-hidden />
+                    )}
+                    <span>{aloud ? "Playing" : "Listen"}</span>
+                    <span className="sr-only">
+                      {aloud ? `: ${clip.name}. Tap to mute.` : ` to ${clip.name}`}
+                    </span>
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}

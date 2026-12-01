@@ -21,7 +21,7 @@ import { MediaPlaceholder } from "@/components/exchange/media-placeholder";
 import { ParallaxCollage } from "@/components/exchange/parallax-collage";
 import { QuoteMarquee } from "@/components/exchange/quote-marquee";
 import { ScrollHighlight } from "@/components/exchange/scroll-highlight";
-import { VoicesVideo } from "@/components/exchange/voices-video";
+import { VoicesCarousel } from "@/components/exchange/voices-carousel";
 import { ButtonLink } from "@/components/ui/button";
 import { FeatureCard } from "@/components/ui/feature-card";
 import { Reveal } from "@/components/ui/reveal";
@@ -110,23 +110,24 @@ function PointGrid({
 /* ── Opening ────────────────────────────────────────────────────────────────── */
 
 /**
- * Two thirds words, one third the vertical voices film on desktop.
+ * The words, then the founders themselves: square films from the first London Exchange
+ * drifting slowly across the full width, largest in the middle.
  *
- * A soft wash of Exchange teal warming into leaf green sits behind it, so the banner has
- * colour like the other pages' headers and sits easily beside footage shot among trees.
+ * A soft wash of Exchange teal warming into leaf green sits behind it all, so the banner
+ * has colour like the other pages' headers and sits easily with footage shot among trees.
  * It is light enough that the dark type stays easy to read.
  */
 export function ExchangeHero({ hero, mark }: { hero: Exchange["hero"]; mark: Exchange["mark"] }) {
-  const { video } = hero;
+  const { voices } = hero;
   return (
-    <header className="relative isolate overflow-hidden pt-14 pb-14 md:pt-20 md:pb-20">
+    <header className="relative isolate overflow-hidden pt-10 pb-10 md:pt-12 md:pb-14">
       <div aria-hidden className="absolute inset-0 -z-10">
         <div className="absolute inset-0 bg-gradient-to-br from-exchange/20 via-exchange/10 to-[#7fb069]/25" />
         <div className="absolute -top-32 -left-24 size-[30rem] rounded-full bg-exchange/20 blur-[110px]" />
         <div className="absolute -right-24 -bottom-40 size-[34rem] rounded-full bg-[#9cc97a]/30 blur-[120px]" />
       </div>
 
-      <div className="shell grid items-center gap-12 lg:grid-cols-[2fr_1fr] lg:gap-16">
+      <div className="shell grid items-end gap-6 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
         <div>
           {/* The mark sits in a white pill: its file carries a white background of its own. */}
           <div className="inline-flex animate-rise items-center gap-3 rounded-full bg-white py-1.5 pr-5 pl-1.5 shadow-[0_8px_24px_-16px_rgba(6,45,43,0.5)]">
@@ -136,30 +137,25 @@ export function ExchangeHero({ hero, mark }: { hero: Exchange["hero"]; mark: Exc
             </Text>
           </div>
 
-          <Text variant="display" className="mt-8 animate-rise" style={{ animationDelay: "0.08s" }}>
+          <Text variant="display" className="mt-6 animate-rise" style={{ animationDelay: "0.08s" }}>
             {hero.headline}
           </Text>
-          <div className="animate-rise" style={{ animationDelay: "0.16s" }}>
-            <ScrollHighlight
-              text={hero.lede}
-              className={cn(textVariants({ variant: "lead" }), "mt-6 max-w-2xl")}
-            />
-          </div>
         </div>
+        <div className="animate-rise lg:pb-3" style={{ animationDelay: "0.16s" }}>
+          <ScrollHighlight text={hero.lede} className={textVariants({ variant: "lead" })} />
+        </div>
+      </div>
 
-        <div
-          className="mx-auto w-full max-w-xs animate-rise lg:max-w-none"
-          style={{ animationDelay: "0.24s" }}
-        >
-          <VoicesVideo
-            src={video.src}
-            captions={video.captions}
-            poster={video.poster}
-            label={video.label}
-            placeholder={video.placeholder}
-            aspect="aspect-[9/16]"
-          />
-        </div>
+      <div className="mt-6 animate-rise md:mt-8" style={{ animationDelay: "0.24s" }}>
+        <VoicesCarousel clips={voices.clips} label={voices.label} />
+        <p className="shell mt-4 flex flex-wrap items-center justify-center gap-x-2 text-center">
+          <Text variant="eyebrow" as="span" className="text-exchange">
+            {voices.label}
+          </Text>
+          <Text variant="caption" as="span" className="text-exchange-ink/75">
+            {voices.note}
+          </Text>
+        </p>
       </div>
     </header>
   );

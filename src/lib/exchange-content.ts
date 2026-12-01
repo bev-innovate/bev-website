@@ -19,6 +19,7 @@
  */
 
 const IMG = "/images";
+const VID = "/videos/exchange";
 
 export const EXCHANGE_LIVE = false;
 
@@ -69,15 +70,21 @@ export const exchange = {
     /** The LinkedIn line: who it is for, in one breath. */
     lede: "A [[curated, founder-only community]] for [[climate and agrifoodtech entrepreneurs]] who are actively scaling their solutions across [[Asia-Pacific and beyond]].",
     /**
-     * A 20 to 30 second vertical loop cut from the first London Exchange pilot: a
-     * soundbite from each founder, real voices, no text on screen.
+     * Square films from the first London Exchange: each founder in their own words, with
+     * their name and captions burned in, so they read well muted. Compressed copies of
+     * the originals live in public/videos/exchange.
      */
-    video: {
-      src: "",
-      captions: "",
-      poster: "",
-      label: "Video: voices from the first London Exchange",
-      placeholder: "A 20 to 30 second vertical loop with a soundbite from each founder. Real voices, no text.",
+    voices: {
+      label: "Voices from the first London Exchange",
+      note: "Tap Listen on any film to hear it.",
+      clips: [
+        { name: "Anjali Devadasan", role: "Founder & CEO, Treeva", src: `${VID}/anjali.mp4`, poster: `${VID}/anjali.webp` },
+        { name: "Ben Warren", role: "Founder & Managing Partner, Adaptation Asia", src: `${VID}/ben.mp4`, poster: `${VID}/ben.webp` },
+        { name: "Diana Reeves", role: "Co-Founder & Director, Cabot Capital Partners", src: `${VID}/diana.mp4`, poster: `${VID}/diana.webp` },
+        { name: "Craig Jamieson", role: "Founder & Director, Straw Innovations", src: `${VID}/craig.mp4`, poster: `${VID}/craig.webp` },
+        { name: "John Farley", role: "Founder & CEO, iBoxit", src: `${VID}/john.mp4`, poster: `${VID}/john.webp` },
+        { name: "Dan Tennakoon", role: "Founder & CEO, RE24", src: `${VID}/dan.mp4`, poster: `${VID}/dan.webp` },
+      ],
     },
   },
 
