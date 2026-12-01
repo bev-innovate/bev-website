@@ -1,6 +1,5 @@
 "use client";
 
-import { useReducedMotion } from "framer-motion";
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -18,8 +17,16 @@ import { cn } from "@/lib/utils";
  *
  * The row keeps drifting under the pointer; it only waits while a finger is on it, while
  * it is being dragged, or while a film plays aloud. It is an ordinary horizontal
- * scroller, so it can also be swiped, trackpad-scrolled or dragged. Under reduced motion
- * nothing drifts or autoplays: each film waits for a tap.
+ * scroller, so it can also be swiped, trackpad-scrolled or dragged.
+ *
+ * It drifts and autoplays for everyone, including visitors whose devices ask for reduced
+ * motion: the films are the point of the page, and the movement is slow. A finger on the
+ * row, a drag or the play button all bring it to rest.
+ *
+ * Autoplay: each film is muted as an attribute as well as a property before it is asked
+ * to play (some browsers check the attribute, and React only sets the property). If a
+ * browser still refuses, as Low Power Mode on iPhone does, the film is tried again every
+ * couple of seconds and on the visitor's first touch or click anywhere.
  */
 
 export interface VoiceClip {
@@ -36,7 +43,6 @@ const MIN_SCALE = 0.68;
 
 export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; label: string }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const reduce = Boolean(useReducedMotion());
   // Which card (by index in the doubled list) is playing aloud, if any.
   const [speaking, setSpeaking] = useState<number | null>(null);
   const speakingRef = useRef<number | null>(null);
@@ -55,6 +61,27 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
     if (!el) return;
     const items = [...el.querySelectorAll<HTMLLIElement>("[data-card]")];
     const videos = items.map((item) => item.querySelector("video")!);
+    for (const video of videos) {
+      video.muted = true;
+      video.defaultMuted = true;
+      video.setAttribute("muted", "");
+    }
+
+    // When a play() was last attempted for each film, so refusals are retried gently
+    // rather than every frame.
+    const tried = videos.map(() => -Infinity);
+    const tryPlay = (i: number, now: number) => {
+      if (now - tried[i] < 2000) return;
+      tried[i] = now;
+      videos[i].play().then(
+        () => (tried[i] = -Infinity),
+        () => {},
+      );
+    };
+    // The first touch or click anywhere unlocks playback on the strictest browsers.
+    const unlock = () => tried.fill(-Infinity);
+    window.addEventListener("pointerdown", unlock, { once: true, capture: true });
+    window.addEventListener("touchstart", unlock, { once: true, capture: true, passive: true });
 
     const half = () => el.scrollWidth / 2;
     const centreOf = (i: number) => items[i].offsetLeft + items[i].offsetWidth / 2;
@@ -143,7 +170,7 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
         pos += (goal - pos) * Math.min(1, 0.1 * dt);
         el.scrollLeft = pos;
         if (Math.abs(goal - pos) < 1) target.current = null;
-      } else if (!paused && !reduce && speakingIndex === null && onScreen) {
+      } else if (!paused && speakingIndex === null && onScreen) {
         pos += SPEED * dt;
         if (pos >= half()) pos -= half();
         el.scrollLeft = pos;
@@ -163,8 +190,8 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
         // Only films in view play; the one speaking aloud keeps going regardless.
         const video = videos[i];
         const visible = d < 0.98 && onScreen;
-        const shouldPlay = i === speakingIndex || (visible && !reduce);
-        if (shouldPlay && video.paused) video.play().catch(() => {});
+        const shouldPlay = i === speakingIndex || visible;
+        if (shouldPlay && video.paused) tryPlay(i, now);
         else if (!shouldPlay && !video.paused) video.pause();
       });
 
@@ -193,6 +220,8 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
     return () => {
       cancelAnimationFrame(frame);
       io.disconnect();
+      window.removeEventListener("pointerdown", unlock, { capture: true });
+      window.removeEventListener("touchstart", unlock, { capture: true });
       el.removeEventListener("scroll", onScroll);
       window.clearTimeout(resumeTimer);
       el.removeEventListener("touchstart", onTouchStart);
@@ -204,23 +233,30 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
       el.removeEventListener("pointercancel", onUp);
       el.removeEventListener("click", onClickCapture, true);
     };
-  }, [clips.length, reduce]);
+  }, [clips.length]);
 
-  // Sound follows `speaking`: one film aloud at a time, everything else muted.
+  // Sound follows `speaking`: one film aloud at a time, everything else muted. Muting
+  // can happen at any moment; turning sound on is done in the tap itself (below).
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
     el.querySelectorAll("video").forEach((video, i) => {
-      video.muted = i !== speaking;
-      if (i === speaking) video.currentTime = 0;
+      if (i !== speaking) video.muted = true;
     });
   }, [speaking]);
 
   const toggle = (i: number) => {
+    const videos = scroller.current?.querySelectorAll("video");
+    if (!videos) return;
     if (speaking === i) {
+      videos[i].muted = true;
       setSpeaking(null);
       return;
     }
+    // Inside the tap, so even strict browsers allow the sound.
+    videos.forEach((video, j) => (video.muted = j !== i));
+    videos[i].currentTime = 0;
+    videos[i].play().catch(() => {});
     target.current = i;
     setSpeaking(i);
   };
