@@ -153,14 +153,6 @@ export function ExchangeHero({ hero, mark }: { hero: Exchange["hero"]; mark: Exc
 
       <div className="mt-6 animate-rise md:mt-8" style={{ animationDelay: "0.24s" }}>
         <VoicesCarousel clips={voices.clips} label={voices.label} />
-        <p className="shell mt-4 flex flex-wrap items-center justify-center gap-x-2 text-center">
-          <Text variant="eyebrow" as="span" className="text-exchange">
-            {voices.label}
-          </Text>
-          <Text variant="caption" as="span" className="text-exchange-ink/75">
-            {voices.note}
-          </Text>
-        </p>
       </div>
     </header>
   );

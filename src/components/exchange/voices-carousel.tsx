@@ -1,7 +1,7 @@
 "use client";
 
 import { useReducedMotion } from "framer-motion";
-import { Play, Volume2, VolumeX } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -12,11 +12,14 @@ import { cn } from "@/lib/utils";
  * The row breathes as it moves: the film nearest the centre is full size and the ones
  * towards either edge shrink and soften, so the strip reads as a gentle lens rather than
  * a flat line of tiles. Films play muted (each has its words burned in) and only while
- * they are on screen; the sound button on any film brings it to the centre, holds the
- * row still and plays it aloud.
+ * they are on screen; the play button in a film's top right corner brings it to the
+ * centre, holds the row still and plays it aloud, and pressing it again lets the row
+ * drift on.
  *
- * The row is an ordinary horizontal scroller, so it can also be swiped, trackpad-scrolled
- * or dragged. Under reduced motion nothing drifts or autoplays: each film waits for a tap.
+ * The row keeps drifting under the pointer; it only waits while a finger is on it, while
+ * it is being dragged, or while a film plays aloud. It is an ordinary horizontal
+ * scroller, so it can also be swiped, trackpad-scrolled or dragged. Under reduced motion
+ * nothing drifts or autoplays: each film waits for a tap.
  */
 
 export interface VoiceClip {
@@ -70,9 +73,19 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
     const io = new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting));
     io.observe(el);
 
-    const pause = () => (paused = true);
-    const resume = () => {
-      if (!dragging) paused = false;
+    // A finger on the row holds it; it picks up again a moment after the finger lifts,
+    // once any native momentum scroll has settled.
+    let resumeTimer = 0;
+    const onTouchStart = () => {
+      window.clearTimeout(resumeTimer);
+      paused = true;
+    };
+    const onTouchEnd = () => {
+      window.clearTimeout(resumeTimer);
+      resumeTimer = window.setTimeout(() => {
+        paused = false;
+        pos = el.scrollLeft;
+      }, 1200);
     };
     const onScroll = () => {
       if (el.scrollLeft >= half()) el.scrollLeft -= half();
@@ -107,6 +120,7 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
       el.style.cursor = "";
       pos = el.scrollLeft;
+      paused = false;
     };
     const onClickCapture = (e: MouseEvent) => {
       if (moved > 4) {
@@ -168,12 +182,9 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
     frame = requestAnimationFrame(tick);
 
     el.addEventListener("scroll", onScroll, { passive: true });
-    el.addEventListener("mouseenter", pause);
-    el.addEventListener("mouseleave", resume);
-    el.addEventListener("touchstart", pause, { passive: true });
-    el.addEventListener("touchend", resume);
-    el.addEventListener("focusin", pause);
-    el.addEventListener("focusout", resume);
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchEnd);
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerup", onUp);
@@ -183,12 +194,10 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
       cancelAnimationFrame(frame);
       io.disconnect();
       el.removeEventListener("scroll", onScroll);
-      el.removeEventListener("mouseenter", pause);
-      el.removeEventListener("mouseleave", resume);
-      el.removeEventListener("touchstart", pause);
-      el.removeEventListener("touchend", resume);
-      el.removeEventListener("focusin", pause);
-      el.removeEventListener("focusout", resume);
+      window.clearTimeout(resumeTimer);
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerup", onUp);
@@ -251,22 +260,17 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
                     onClick={() => toggle(i)}
                     tabIndex={copy ? -1 : undefined}
                     aria-pressed={aloud}
+                    aria-label={aloud ? `Pause sound: ${clip.name}` : `Play ${clip.name} with sound`}
                     className={cn(
-                      "absolute top-3 right-3 inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-bold shadow-sm transition-colors",
-                      aloud ? "bg-exchange text-white" : "bg-white/90 text-exchange-ink hover:bg-white",
+                      "absolute top-3 right-3 grid size-12 place-items-center rounded-full shadow-[0_8px_20px_-8px_rgba(6,45,43,0.6)] transition-[transform,background-color] duration-200 hover:scale-105 md:size-14",
+                      aloud ? "bg-exchange text-white" : "bg-white/95 text-exchange hover:bg-white",
                     )}
                   >
                     {aloud ? (
-                      <Volume2 className="size-4" aria-hidden />
-                    ) : reduce ? (
-                      <Play className="size-4" aria-hidden />
+                      <Pause className="size-5 fill-current md:size-6" aria-hidden />
                     ) : (
-                      <VolumeX className="size-4" aria-hidden />
+                      <Play className="ml-0.5 size-5 fill-current md:size-6" aria-hidden />
                     )}
-                    <span>{aloud ? "Playing" : "Listen"}</span>
-                    <span className="sr-only">
-                      {aloud ? `: ${clip.name}. Tap to mute.` : ` to ${clip.name}`}
-                    </span>
                   </button>
                 </div>
               </li>

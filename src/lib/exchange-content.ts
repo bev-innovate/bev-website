@@ -75,8 +75,8 @@ export const exchange = {
      * the originals live in public/videos/exchange.
      */
     voices: {
-      label: "Voices from the first London Exchange",
-      note: "Tap Listen on any film to hear it.",
+      /** Read out by screen readers; not shown on the page. */
+      label: "Founders from the first London Exchange, in their own words",
       clips: [
         { name: "Anjali Devadasan", role: "Founder & CEO, Treeva", src: `${VID}/anjali.mp4`, poster: `${VID}/anjali.webp` },
         { name: "Ben Warren", role: "Founder & Managing Partner, Adaptation Asia", src: `${VID}/ben.mp4`, poster: `${VID}/ben.webp` },
