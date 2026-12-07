@@ -39,12 +39,12 @@ export type ExchangeIcon =
   | "team"
   | "journey"
   | "roundtable"
-  | "sprint"
-  | "evening"
+  | "focus"
+  | "social"
   | "introduction"
   | "growing"
   | "met"
-  | "open";
+  | "trust";
 
 export interface ExchangePoint {
   icon: ExchangeIcon;
@@ -58,7 +58,7 @@ export const exchange = {
   meta: {
     title: "Better Earth Exchange: a place for founders to talk openly",
     description:
-      "A curated, founder-only community for climate and agrifoodtech entrepreneurs scaling across Asia-Pacific and beyond. Practical insights and peer support, in small groups.",
+      "A curated community for climate and agrifoodtech founders who are actively scaling their solutions across Asia-Pacific and beyond. Honest conversations and peer support, in small groups.",
   },
 
   /** Preview stand-in, cropped from the LinkedIn page. Replace with the original file. */
@@ -67,8 +67,8 @@ export const exchange = {
   hero: {
     name: "Better Earth Exchange",
     headline: "A place for founders to talk openly.",
-    /** The LinkedIn line: who it is for, in one breath. */
-    lede: "A [[curated, founder-only community]] for [[climate and agrifoodtech entrepreneurs]] who are actively scaling their solutions across [[Asia-Pacific and beyond]].",
+    /** Who it is for, in one breath. */
+    lede: "A [[curated community]] for [[climate and agrifoodtech founders]] who are actively scaling their solutions across [[Asia-Pacific and beyond]].",
     /**
      * Square films from the first London Exchange: each founder in their own words, with
      * their name and captions burned in, so they read well muted. Compressed copies of
@@ -92,7 +92,8 @@ export const exchange = {
     number: "01",
     label: "What is it?",
     lead: "Building a business can be exciting, difficult and, at times, [[lonely]].",
-    body: "Better Earth Exchange brings [[small groups of founders]] together to talk candidly about the [[steepest part of the journey]]. There’s no pitching and nobody keeping score, just a trusted room where you can say how things really are.",
+    /** A line break starts a new paragraph. */
+    body: "Better Earth Exchange brings [[small groups of founders]] together to talk candidly about the [[steepest part of the journey]]. There’s no pitching and nobody keeping score, just a trusted room where you can say how things really are.\nWe also bring in [[trusted experts]] who have faced similar challenges and can speak openly about what worked, what didn’t and the lessons they learned.",
     challenges: {
       heading: "What we talk about",
       points: [
@@ -104,27 +105,32 @@ export const exchange = {
         {
           icon: "customers",
           title: "Securing major customers",
-          description: "Landing the contracts that change your trajectory.",
+          description:
+            "Reaching decision-makers, navigating buying processes and winning the contracts that help your business grow.",
         },
         {
           icon: "markets",
           title: "Entering new markets",
-          description: "Finding your footing somewhere new.",
+          description:
+            "Learning from local experts and fellow founders, with connections to people who can support you on the ground.",
         },
         {
           icon: "fundraising",
           title: "Fundraising internationally",
-          description: "Raising beyond your home market.",
+          description:
+            "Exploring international funding routes, with expert insight and connections to relevant investors and funds.",
         },
         {
           icon: "impact",
           title: "Lasting climate impact",
-          description: "Turning real deployments into results that hold.",
+          description:
+            "Moving beyond pilots, measuring your solution’s climate impact and sustaining those results as your business grows.",
         },
         {
           icon: "journey",
           title: "Your own founder journey",
-          description: "Looking after yourself through the highs, the doubts and the long weeks.",
+          description:
+            "Talking honestly about the highs, pressures and doubts, with support from founders who understand what you face.",
         },
       ] satisfies ExchangePoint[],
     },
@@ -134,22 +140,26 @@ export const exchange = {
         {
           icon: "roundtable",
           title: "Roundtables",
-          description: "Three to seven founders around one table, with a host and a guest who has been through it.",
+          description:
+            "Three to seven founders, a host and a trusted expert, sharing experiences and working through the challenges and opportunities in front of you.",
         },
         {
-          icon: "sprint",
-          title: "Scaling sprints",
-          description: "Dig into one problem with the same few faces.",
+          icon: "focus",
+          title: "Focused founder sessions",
+          description:
+            "A chance to work through what is keeping you awake at night, with trusted fellow founders brought together by the Better Earth team to help you think it through.",
         },
         {
-          icon: "evening",
-          title: "Networking evenings",
-          description: "A couple a year, kept small on purpose.",
+          icon: "social",
+          title: "Community socials",
+          description:
+            "Informal gatherings for a wider group of founders and experts, carefully brought together by our team to share experiences, make useful connections and build trusted relationships.",
         },
         {
           icon: "introduction",
-          title: "Introductions we make ourselves",
-          description: "Into a market, a customer or an investor, when it would help.",
+          title: "Personal introductions",
+          description:
+            "We work with you to identify relevant customers, investors or local partners, and make personal introductions through our network where we can help.",
         },
       ] satisfies ExchangePoint[],
     },
@@ -199,7 +209,7 @@ export const exchange = {
   who: {
     number: "03",
     label: "Who is it for?",
-    lead: "You might be a good fit if you are [[past the early-stage scramble]] and in the thick of growing.",
+    lead: "You might be a good fit if you are [[past the early-stage scramble]] and in the thick of growing. You value [[honest conversations with fellow founders]] and are willing to listen, share what you have learned and support others through their challenges.",
     points: [
       {
         icon: "growing",
@@ -212,9 +222,10 @@ export const exchange = {
         description: "At a summit, a visit, a mentoring session, a meetup or one of our programmes.",
       },
       {
-        icon: "open",
-        title: "There is no bar to clear",
-        description: "No revenue, investment or headcount threshold.",
+        icon: "trust",
+        title: "You value trust and openness",
+        description:
+          "You are willing to share honestly, listen without judgement, respect confidentiality and offer others the support you would value yourself.",
       },
     ] satisfies ExchangePoint[],
     membership:
@@ -270,11 +281,6 @@ export const exchange = {
         text: "Access to independent, open, honest feedback with no agenda is invaluable.",
         name: "Alec Anderson",
         company: "Koolmill Systems",
-      },
-      {
-        text: "Curated groups around specific climate themes would be more valuable.",
-        name: "Ben Warren",
-        company: "Adaptation Asia",
       },
     ],
   },

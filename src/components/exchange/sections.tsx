@@ -2,13 +2,13 @@ import {
   ArrowUpRight,
   CalendarHeart,
   Compass,
-  DoorOpen,
   Globe2,
   Handshake,
   HeartHandshake,
   Landmark,
   Leaf,
   Quote,
+  ShieldCheck,
   Sprout,
   Target,
   UserPlus,
@@ -39,12 +39,12 @@ const icons = {
   team: UsersRound,
   journey: Compass,
   roundtable: Users,
-  sprint: Target,
-  evening: CalendarHeart,
+  focus: Target,
+  social: CalendarHeart,
   introduction: UserPlus,
   growing: Leaf,
   met: HeartHandshake,
-  open: DoorOpen,
+  trust: ShieldCheck,
 } satisfies Record<ExchangeIcon, unknown>;
 
 function Icon({ name }: { name: ExchangeIcon }) {
@@ -90,7 +90,7 @@ function PointGrid({
 }: {
   heading?: string;
   points: readonly ExchangePoint[];
-  columns: 3 | 4;
+  columns: 2 | 3 | 4;
 }) {
   return (
     <div>
@@ -99,7 +99,7 @@ function PointGrid({
         className={cn(
           "grid gap-4 sm:grid-cols-2",
           heading && "mt-6",
-          columns === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3",
+          columns === 4 ? "lg:grid-cols-4" : columns === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2",
         )}
       >
         {points.map((point, i) => (
@@ -188,7 +188,8 @@ export function ExchangeWhat({ what }: { what: Exchange["what"] }) {
         </Reveal>
 
         <PointGrid heading={what.challenges.heading} points={what.challenges.points} columns={3} />
-        <PointGrid heading={what.formats.heading} points={what.formats.points} columns={4} />
+        {/* Two across: these descriptions run longer, and four narrow columns would stack them. */}
+        <PointGrid heading={what.formats.heading} points={what.formats.points} columns={2} />
       </div>
     </section>
   );
