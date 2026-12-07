@@ -49,6 +49,10 @@ const layouts: Record<2 | 3, Slot[]> = {
 
 /** Phones get a gentler drift, so the stack needs far less room beneath it. */
 const WIDE = "(min-width: 1024px)";
+/**
+ * 0 on the server and while hydrating, so the photos are delivered at rest (never offset
+ * over the next heading if scripts are slow); the drift scale once the page is running.
+ */
 function useDriftScale() {
   return useSyncExternalStore(
     (onChange) => {
@@ -57,7 +61,7 @@ function useDriftScale() {
       return () => query.removeEventListener("change", onChange);
     },
     () => (window.matchMedia(WIDE).matches ? 1 : 0.35),
-    () => 1,
+    () => 0,
   );
 }
 
@@ -80,7 +84,7 @@ function Layer({
   const y = useTransform(progress, [0, 1], [drift, -drift]);
   return (
     <motion.div
-      style={reduce ? undefined : { y }}
+      style={reduce || scale === 0 ? undefined : { y }}
       className={cn(slot.className, index > 0 && "z-10")}
     >
       {media.src ? (

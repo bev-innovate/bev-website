@@ -163,7 +163,7 @@ export function useDrift<V extends HTMLElement, T extends HTMLElement>(options: 
     let last = performance.now();
     let applied = NaN;
     const tick = (now: number) => {
-      const dt = Math.min(64, now - last); // ms; capped so a stalled tab does not leap
+      const dt = Math.min(250, now - last); // ms; capped so a tab waking from the background does not leap
       last = now;
       const dragging = axis === "x";
 

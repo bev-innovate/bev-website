@@ -1,7 +1,7 @@
 "use client";
 
-import { motion, useInView, useReducedMotion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useInView, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { textVariants } from "@/components/ui/typography";
 import type { Stat } from "@/lib/types";
@@ -96,16 +96,12 @@ export function TrackRecord({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
-  const reduceMotion = useReducedMotion();
-
-  const rise = (delay: number) =>
-    reduceMotion
-      ? {}
-      : {
-          initial: { opacity: 0, y: 24 },
-          animate: inView ? { opacity: 1, y: 0 } : undefined,
-          transition: { duration: 0.9, delay, ease: [0.16, 1, 0.3, 1] as const },
-        };
+  // Entrances use the site's scroll reveal (visible without scripts); the count-up below
+  // still starts when the section comes into view.
+  const rise = (delay: number) => ({
+    className: "reveal",
+    style: { "--reveal-y": "24px", "--reveal-delay": `${delay}s` } as CSSProperties,
+  });
 
   return (
     // A teal band rather than the old warm wash: it sets the numbers against the purple
@@ -116,16 +112,16 @@ export function TrackRecord({
         className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-mangrove-deep via-mangrove to-teal"
       />
       <div className="shell" ref={ref}>
-        <motion.h2 {...rise(0)} className={cn(textVariants({ variant: "title" }), "text-white")}>
+        <h2 style={rise(0).style} className={cn(rise(0).className, textVariants({ variant: "title" }), "text-white")}>
           {heading}
-        </motion.h2>
+        </h2>
         {intro ? (
-          <motion.p
-            {...rise(0.12)}
-            className={cn(textVariants({ variant: "lead" }), "mt-5 max-w-2xl text-white/85")}
+          <p
+            style={rise(0.12).style}
+            className={cn(rise(0.12).className, textVariants({ variant: "lead" }), "mt-5 max-w-2xl text-white/85")}
           >
             {intro}
-          </motion.p>
+          </p>
         ) : null}
 
         <dl className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-14 md:grid-cols-4">
@@ -133,7 +129,7 @@ export function TrackRecord({
             // Each figure starts a beat after the last, so the row reads left to right.
             const delay = 0.25 + i * 0.12;
             return (
-              <motion.div key={stat.label} {...rise(delay)}>
+              <div key={stat.label} {...rise(delay)}>
                 <dt className="sr-only">{stat.label}</dt>
                 <dd>
                   <div className="font-display text-4xl font-bold text-yellow tabular-nums">
@@ -144,7 +140,7 @@ export function TrackRecord({
                     <p className="mt-1 text-sm leading-relaxed text-white/60">{stat.detail}</p>
                   ) : null}
                 </dd>
-              </motion.div>
+              </div>
             );
           })}
         </dl>

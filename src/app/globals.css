@@ -351,3 +351,30 @@
     border-radius: 999px 999px 0.5rem 0.5rem;
   }
 }
+
+/*
+  Scroll reveals (components/ui/reveal.tsx). Nothing is hidden until RevealObserver is
+  running and has set html[data-reveal]; until then, or if scripts never run, the page is
+  simply visible. Items already on screen at that moment are marked revealed first.
+*/
+html[data-reveal] .reveal:not(.is-in),
+html[data-reveal] .reveal-group:not(.is-in) .reveal-item {
+  opacity: 0;
+  transform: translate3d(0, var(--reveal-y, 28px), 0);
+}
+.reveal,
+.reveal-item {
+  transition:
+    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0s),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0s);
+}
+.reveal-instant,
+.reveal-instant .reveal-item {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-item {
+    transition: none;
+  }
+}

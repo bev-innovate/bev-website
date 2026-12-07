@@ -126,6 +126,9 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
     const io = new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting));
     io.observe(vp);
 
+    // Last transform/opacity written to each card, to skip unchanged writes.
+    const looks: string[] = [];
+
     // Card centres along the track, measured again whenever the layout changes width.
     let centres: number[] = [];
     let itemWidth = 0;
@@ -145,14 +148,21 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
       items.forEach((item, i) => {
         const d = Math.min(1, Math.abs(centres[i] - mid) / reach);
         const ease = Math.cos((d * Math.PI) / 2);
-        const scale = MIN_SCALE + (1 - MIN_SCALE) * ease;
-        item.style.transform = `scale(${scale.toFixed(4)})`;
-        item.style.opacity = (0.45 + 0.55 * ease).toFixed(3);
-        item.style.zIndex = String(Math.round(ease * 100));
+        const scale = (MIN_SCALE + (1 - MIN_SCALE) * ease).toFixed(3);
+        // Write only what changed: cards off at the edges stay untouched frame to frame.
+        const look = `${scale}|${(0.45 + 0.55 * ease).toFixed(2)}`;
+        if (looks[i] !== look) {
+          looks[i] = look;
+          item.style.transform = `scale(${scale})`;
+          item.style.opacity = look.split("|")[1];
+          item.style.zIndex = String(Math.round(ease * 10));
+        }
 
-        // Only films in view play; the one speaking aloud keeps going regardless.
+        // Films in view play; on phones only the one nearest the centre, which keeps the
+        // decoding work light. The one speaking aloud keeps going regardless.
         const video = videos[i];
-        const shouldPlay = i === aloud || (d < 0.98 && onScreen);
+        const near = small ? d < 0.35 : d < 0.98;
+        const shouldPlay = i === aloud || (near && onScreen);
         if (shouldPlay && video.paused) tryPlay(i, now);
         else if (!shouldPlay && !video.paused) video.pause();
       });

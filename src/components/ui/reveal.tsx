@@ -1,20 +1,28 @@
-"use client";
-
-import { motion, useReducedMotion } from "framer-motion";
 import * as React from "react";
 
+import { cn } from "@/lib/utils";
+
 /**
- * Fades and lifts children into view once, respecting reduced-motion.
+ * Scroll reveals: content fades and lifts into view once as it is scrolled to.
  *
- * The timing is deliberately unhurried: 0.9s over 28px, on a long-tailed ease that
- * decelerates almost to a stop before it arrives. Faster than this and the movement
- * registers as a jolt rather than as something settling.
+ * Visible first, animated second. These render plain markup with a class, and the page is
+ * fully readable as delivered. Only once the small RevealObserver script is running does
+ * anything get hidden, and then only what is still below the screen, so a slow or blocked
+ * script can never leave a blank space where content should be. (The earlier version
+ * arrived from the server invisible and waited for the scripts to fade it in, which left
+ * gaps on phones on a slow connection.)
+ *
+ * Timing lives in globals.css: 0.9s over `distance` px on a long-tailed ease. Reduced
+ * motion shows everything without movement.
  */
+
+type RevealStyle = React.CSSProperties & Record<`--${string}`, string>;
+
 export function Reveal({
   children,
   delay = 0,
   className,
-  as = "div",
+  as: Tag = "div",
   /** Distance travelled, in px. Larger for full sections, smaller for items in a grid. */
   distance = 28,
 }: {
@@ -24,39 +32,24 @@ export function Reveal({
   as?: "div" | "li" | "section";
   distance?: number;
 }) {
-  const reduceMotion = useReducedMotion();
-  const Component = motion[as];
-
-  if (reduceMotion) {
-    const Plain = as;
-    return <Plain className={className}>{children}</Plain>;
-  }
-
+  const style: RevealStyle = { "--reveal-y": `${distance}px`, "--reveal-delay": `${delay}s` };
   return (
-    <Component
-      className={className}
-      initial={{ opacity: 0, y: distance }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.9, delay, ease: [0.16, 1, 0.3, 1] }}
-    >
+    <Tag className={cn("reveal", className)} style={style}>
       {children}
-    </Component>
+    </Tag>
   );
 }
 
 /**
- * Reveals children one after another.
- *
- * Wrap a list and every direct `RevealItem` inside it inherits the cascade, which saves
- * threading an index through to compute each delay by hand.
+ * Reveals its `RevealItem` children one after another when the group comes into view.
+ * RevealObserver gives each item its delay from its position in the group.
  */
 export function RevealGroup({
   children,
   className,
   stagger = 0.12,
   delay = 0.05,
-  as = "div",
+  as: Tag = "div",
 }: {
   children: React.ReactNode;
   className?: string;
@@ -64,24 +57,14 @@ export function RevealGroup({
   delay?: number;
   as?: "div" | "ul";
 }) {
-  const reduceMotion = useReducedMotion();
-  const Component = motion[as];
-
-  if (reduceMotion) {
-    const Plain = as;
-    return <Plain className={className}>{children}</Plain>;
-  }
-
   return (
-    <Component
-      className={className}
-      initial="hidden"
-      whileInView="shown"
-      viewport={{ once: true, margin: "-80px" }}
-      variants={{ shown: { transition: { staggerChildren: stagger, delayChildren: delay } } }}
+    <Tag
+      className={cn("reveal-group", className)}
+      data-reveal-stagger={stagger}
+      data-reveal-delay={delay}
     >
       {children}
-    </Component>
+    </Tag>
   );
 }
 
@@ -89,7 +72,7 @@ export function RevealGroup({
 export function RevealItem({
   children,
   className,
-  as = "div",
+  as: Tag = "div",
   distance = 28,
 }: {
   children: React.ReactNode;
@@ -97,23 +80,10 @@ export function RevealItem({
   as?: "div" | "li";
   distance?: number;
 }) {
-  const reduceMotion = useReducedMotion();
-  const Component = motion[as];
-
-  if (reduceMotion) {
-    const Plain = as;
-    return <Plain className={className}>{children}</Plain>;
-  }
-
+  const style: RevealStyle = { "--reveal-y": `${distance}px` };
   return (
-    <Component
-      className={className}
-      variants={{
-        hidden: { opacity: 0, y: distance },
-        shown: { opacity: 1, y: 0, transition: { duration: 0.9, ease: [0.16, 1, 0.3, 1] } },
-      }}
-    >
+    <Tag className={cn("reveal-item", className)} style={style}>
       {children}
-    </Component>
+    </Tag>
   );
 }

@@ -1,14 +1,9 @@
-"use client";
-
-import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 
 import { ButtonLink } from "@/components/ui/button";
 import { textVariants } from "@/components/ui/typography";
 import { cn } from "@/lib/utils";
-
-const ease = [0.16, 1, 0.3, 1] as const;
 
 /**
  * Home hero. Keeps the old site's purple field and orange CTAs, but replaces the flat
@@ -28,15 +23,9 @@ export function Hero({
   secondary: { label: string; href: string };
   image: string;
 }) {
-  const reduce = useReducedMotion();
-  const step = (i: number) =>
-    reduce
-      ? {}
-      : {
-          initial: { opacity: 0, y: 22 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.7, delay: 0.08 * i, ease },
-        };
+  // CSS entrances (the `animate-rise` keyframes), so the hero shows even before, or
+  // without, the page's scripts; reduced motion collapses them in globals.css.
+  const step = (i: number) => ({ animationDelay: `${0.08 * i}s` });
 
   return (
     <section className="relative isolate overflow-hidden bg-purple text-white">
@@ -50,20 +39,20 @@ export function Hero({
 
       <div className="shell relative py-16 md:py-20 lg:py-36">
         <div className="max-w-4xl">
-          <motion.h1 {...step(0)} className={cn(textVariants({ variant: "display" }), "text-white")}>
+          <h1 style={step(0)} className={cn("animate-rise", textVariants({ variant: "display" }), "text-white")}>
             {headline[0]}
             <br />
             {headline[1]}
-          </motion.h1>
+          </h1>
 
-          <motion.p
-            {...step(1)}
-            className={cn(textVariants({ variant: "lead" }), "mt-7 max-w-2xl text-white/90")}
+          <p
+            style={step(1)}
+            className={cn("animate-rise", textVariants({ variant: "lead" }), "mt-7 max-w-2xl text-white/90")}
           >
             {intro}
-          </motion.p>
+          </p>
 
-          <motion.div {...step(2)} className="mt-10 flex flex-wrap gap-4">
+          <div style={step(2)} className="mt-10 flex animate-rise flex-wrap gap-4">
             <ButtonLink href={primary.href} size="lg">
               {primary.label}
               <ArrowRight className="size-4" aria-hidden />
@@ -71,7 +60,7 @@ export function Hero({
             <ButtonLink href={secondary.href} size="lg" variant="white">
               {secondary.label}
             </ButtonLink>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

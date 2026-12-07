@@ -68,7 +68,8 @@ export function ExpeditionCarousel({ slides }: { slides: Slide[] }) {
       }}
       className="rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-purple"
     >
-      <AnimatePresence mode="wait">
+      {/* initial={false}: the first slide arrives visible, without waiting for scripts. */}
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={index}
           initial={reduce ? false : { opacity: 0, x: direction * 32 }}

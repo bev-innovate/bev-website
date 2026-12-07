@@ -4,6 +4,7 @@ import { IBM_Plex_Mono, Open_Sans } from "next/font/google";
 
 import { Footer } from "@/components/site/footer";
 import { Header } from "@/components/site/header";
+import { RevealObserver } from "@/components/ui/reveal-observer";
 import { getSiteSettings } from "@/lib/content";
 import { siteSettings as fallbackSettings } from "@/lib/seed-content";
 import { SITE_URL } from "@/lib/site-url";
@@ -63,6 +64,7 @@ export default async function RootLayout({
           {children}
         </main>
         <Footer settings={settings} />
+        <RevealObserver />
         <Analytics />
       </body>
     </html>
