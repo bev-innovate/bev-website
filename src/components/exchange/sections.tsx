@@ -210,6 +210,12 @@ export function ExchangeWhy({ why }: { why: Exchange["why"] }) {
         <Reveal>
           <figure className="rounded-[2rem] bg-white p-8 text-foreground shadow-[0_30px_60px_-30px_rgba(6,45,43,0.45)] md:p-12 lg:p-14">
             <SectionTitle number={why.number} label={why.label} />
+            {/* Phones: Rebecca's photo straight after the title, before her words. */}
+            <Photo
+              media={why.photo}
+              sizes="100vw"
+              className="mt-8 aspect-[4/5] w-full lg:hidden"
+            />
             <Quote className="mt-10 size-10 rotate-180 text-exchange-sun" aria-hidden />
             <ScrollHighlight
               as="blockquote"
@@ -223,8 +229,9 @@ export function ExchangeWhy({ why }: { why: Exchange["why"] }) {
           </figure>
         </Reveal>
 
-        <Reveal delay={0.12}>
-          <Photo media={why.photo} sizes="(min-width: 1024px) 30vw, 100vw" className="aspect-[4/5] w-full" />
+        {/* Wide screens: the photo beside the card. */}
+        <Reveal delay={0.12} className="hidden lg:block">
+          <Photo media={why.photo} sizes="30vw" className="aspect-[4/5] w-full" />
         </Reveal>
       </div>
     </section>
