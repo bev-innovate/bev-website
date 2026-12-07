@@ -151,7 +151,8 @@ export function ExchangeHero({ hero, mark }: { hero: Exchange["hero"]; mark: Exc
         </div>
       </div>
 
-      <div className="mt-6 animate-rise md:mt-8" style={{ animationDelay: "0.24s" }}>
+      {/* No fade-in here: the posters should appear the moment they arrive. */}
+      <div className="mt-6 md:mt-8">
         <VoicesCarousel clips={voices.clips} label={voices.label} />
       </div>
     </header>

@@ -78,12 +78,12 @@ export const exchange = {
       /** Read out by screen readers; not shown on the page. */
       label: "Founders from the first London Exchange, in their own words",
       clips: [
-        { name: "Anjali Devadasan", role: "Founder & CEO, Treeva", src: `${VID}/anjali.mp4`, poster: `${VID}/anjali.webp` },
-        { name: "Ben Warren", role: "Founder & Managing Partner, Adaptation Asia", src: `${VID}/ben.mp4`, poster: `${VID}/ben.webp` },
-        { name: "Diana Reeves", role: "Co-Founder & Director, Cabot Capital Partners", src: `${VID}/diana.mp4`, poster: `${VID}/diana.webp` },
-        { name: "Craig Jamieson", role: "Founder & Director, Straw Innovations", src: `${VID}/craig.mp4`, poster: `${VID}/craig.webp` },
-        { name: "John Farley", role: "Founder & CEO, iBoxit", src: `${VID}/john.mp4`, poster: `${VID}/john.webp` },
-        { name: "Dan Tennakoon", role: "Founder & CEO, RE24", src: `${VID}/dan.mp4`, poster: `${VID}/dan.webp` },
+        { name: "Anjali Devadasan", role: "Founder & CEO, Treeva", src: `${VID}/anjali.mp4`, srcSmall: `${VID}/anjali-480.mp4`, poster: `${VID}/anjali.webp` },
+        { name: "Ben Warren", role: "Founder & Managing Partner, Adaptation Asia", src: `${VID}/ben.mp4`, srcSmall: `${VID}/ben-480.mp4`, poster: `${VID}/ben.webp` },
+        { name: "Diana Reeves", role: "Co-Founder & Director, Cabot Capital Partners", src: `${VID}/diana.mp4`, srcSmall: `${VID}/diana-480.mp4`, poster: `${VID}/diana.webp` },
+        { name: "Craig Jamieson", role: "Founder & Director, Straw Innovations", src: `${VID}/craig.mp4`, srcSmall: `${VID}/craig-480.mp4`, poster: `${VID}/craig.webp` },
+        { name: "John Farley", role: "Founder & CEO, iBoxit", src: `${VID}/john.mp4`, srcSmall: `${VID}/john-480.mp4`, poster: `${VID}/john.webp` },
+        { name: "Dan Tennakoon", role: "Founder & CEO, RE24", src: `${VID}/dan.mp4`, srcSmall: `${VID}/dan-480.mp4`, poster: `${VID}/dan.webp` },
       ],
     },
   },

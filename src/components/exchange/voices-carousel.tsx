@@ -2,7 +2,9 @@
 
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 
+import { useDrift } from "@/components/exchange/use-drift";
 import { cn } from "@/lib/utils";
 
 /**
@@ -15,172 +17,133 @@ import { cn } from "@/lib/utils";
  * centre, holds the row still and plays it aloud, and pressing it again lets the row
  * drift on.
  *
- * The row keeps drifting under the pointer; it only waits while a finger is on it, while
- * it is being dragged, or while a film plays aloud. It is an ordinary horizontal
- * scroller, so it can also be swiped, trackpad-scrolled or dragged.
+ * Movement comes from useDrift: a GPU transform with fractional pixels, so the glide is
+ * even, plus drag, swipe and trackpad input. It drifts and autoplays for everyone,
+ * including visitors whose devices ask for reduced motion: the films are the point of the
+ * page, and the movement is slow. A drag or the play button bring it to rest.
  *
- * It drifts and autoplays for everyone, including visitors whose devices ask for reduced
- * motion: the films are the point of the page, and the movement is slow. A finger on the
- * row, a drag or the play button all bring it to rest.
- *
- * Autoplay: each film is muted as an attribute as well as a property before it is asked
- * to play (some browsers check the attribute, and React only sets the property). If a
- * browser still refuses, as Low Power Mode on iPhone does, the film is tried again every
- * couple of seconds and on the visitor's first touch or click anywhere.
+ * Loading: films are attached only after the page has finished loading, and nothing
+ * downloads until a film is about to play (preload="none"); phones get a smaller encode. Each film is muted as an attribute as well as a property before
+ * it is asked to play (some browsers check the attribute, and React only sets the
+ * property). If a browser still refuses, as Low Power Mode on iPhone does, the film is
+ * tried again every couple of seconds and on the visitor's first touch or click anywhere.
  */
 
 export interface VoiceClip {
   name: string;
   role: string;
   src: string;
+  /** A lighter encode for phones. */
+  srcSmall: string;
   poster: string;
 }
 
-/** Pixels per frame at 60fps. */
-const SPEED = 0.35;
+/** Pixels per second. */
+const SPEED = 21;
+/** Copies of the set laid side by side, so the loop never shows a seam. */
+const COPIES = 3;
 /** Smallest a film gets at the edges, as a fraction of the centre one. */
 const MIN_SCALE = 0.68;
+const PHONE = "(max-width: 767px)";
 
 export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; label: string }) {
-  const scroller = useRef<HTMLDivElement>(null);
-  // Which card (by index in the doubled list) is playing aloud, if any.
+  // Which card (by index across all copies) is playing aloud, if any.
   const [speaking, setSpeaking] = useState<number | null>(null);
   const speakingRef = useRef<number | null>(null);
-  // A card the row should glide to, set when someone asks to hear it.
-  const target = useRef<number | null>(null);
+  // Filled in once the cards are in the page; read by the per-frame callback.
+  const frameRef = useRef<(offset: number, period: number, width: number) => void>(() => {});
 
-  // Two copies of the set, so the drift can loop without a seam.
-  const cards = [...clips, ...clips];
+  const { viewport, track, controls } = useDrift<HTMLDivElement, HTMLUListElement>({
+    speed: SPEED,
+    copies: COPIES,
+    // Open with the first film in the middle.
+    start: (_period, width, tr) => {
+      const first = tr.querySelector<HTMLElement>("[data-card]");
+      return first ? first.offsetLeft + first.offsetWidth / 2 - width / 2 : 0;
+    },
+    held: () => speakingRef.current !== null,
+    onFrame: (offset, period, width) => frameRef.current(offset, period, width),
+  });
+
+  const cards = Array.from({ length: COPIES }, () => clips).flat();
+
+  // The posters around the opening position are the first large thing on screen, so
+  // fetch them ahead of everything else.
+  for (const clip of [clips[0], clips[1], clips[clips.length - 1]]) {
+    if (clip) preload(clip.poster, { as: "image", fetchPriority: "high" });
+  }
 
   useEffect(() => {
     speakingRef.current = speaking;
   }, [speaking]);
 
   useEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const items = [...el.querySelectorAll<HTMLLIElement>("[data-card]")];
+    const tr = track.current;
+    const vp = viewport.current;
+    if (!tr || !vp) return;
+    const items = [...tr.querySelectorAll<HTMLLIElement>("[data-card]")];
     const videos = items.map((item) => item.querySelector("video")!);
-    for (const video of videos) {
+
+    videos.forEach((video) => {
       video.muted = true;
       video.defaultMuted = true;
       video.setAttribute("muted", "");
-    }
+    });
 
-    // When a play() was last attempted for each film, so refusals are retried gently
-    // rather than every frame.
+    // Sources go in only once the page itself has finished loading (the posters stand in
+    // until then), so the films never compete with the page for a slow connection. Phones
+    // get the lighter encode.
+    let ready = false;
+    const small = window.matchMedia(PHONE).matches;
+    const attach = () => {
+      if (ready) return;
+      ready = true;
+      videos.forEach((video, i) => {
+        const clip = clips[i % clips.length];
+        video.src = small ? clip.srcSmall : clip.src;
+      });
+    };
+    let attachTimer = 0;
+    const whenLoaded = () => (attachTimer = window.setTimeout(attach, 300));
+    if (document.readyState === "complete") whenLoaded();
+    else window.addEventListener("load", whenLoaded, { once: true });
+
+    // When a play() was last attempted for each film, so refusals are retried gently.
     const tried = videos.map(() => -Infinity);
     const tryPlay = (i: number, now: number) => {
-      if (now - tried[i] < 2000) return;
+      if (!ready || now - tried[i] < 2000) return;
       tried[i] = now;
       videos[i].play().then(
         () => (tried[i] = -Infinity),
         () => {},
       );
     };
-    // The first touch or click anywhere unlocks playback on the strictest browsers.
     const unlock = () => tried.fill(-Infinity);
     window.addEventListener("pointerdown", unlock, { once: true, capture: true });
     window.addEventListener("touchstart", unlock, { once: true, capture: true, passive: true });
 
-    const half = () => el.scrollWidth / 2;
-    const centreOf = (i: number) => items[i].offsetLeft + items[i].offsetWidth / 2;
-
-    // Start with the first film of the second copy in the middle.
-    let pos = centreOf(clips.length) - el.clientWidth / 2;
-    el.scrollLeft = pos;
-
-    let paused = false;
     let onScreen = true;
-    let dragging = false;
-    let moved = 0;
-    let dragX = 0;
-    let dragStart = 0;
-
     const io = new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting));
-    io.observe(el);
+    io.observe(vp);
 
-    // A finger on the row holds it; it picks up again a moment after the finger lifts,
-    // once any native momentum scroll has settled.
-    let resumeTimer = 0;
-    const onTouchStart = () => {
-      window.clearTimeout(resumeTimer);
-      paused = true;
-    };
-    const onTouchEnd = () => {
-      window.clearTimeout(resumeTimer);
-      resumeTimer = window.setTimeout(() => {
-        paused = false;
-        pos = el.scrollLeft;
-      }, 1200);
-    };
-    const onScroll = () => {
-      if (el.scrollLeft >= half()) el.scrollLeft -= half();
-      else if (el.scrollLeft <= 0) el.scrollLeft += half();
-      if (Math.abs(el.scrollLeft - pos) > 2) {
-        pos = el.scrollLeft;
-        target.current = null;
+    // Card centres along the track, measured again whenever the layout changes width.
+    let centres: number[] = [];
+    let itemWidth = 0;
+    let measuredFor = -1;
+
+    frameRef.current = (offset, period, width) => {
+      if (period !== measuredFor) {
+        centres = items.map((item) => item.offsetLeft + item.offsetWidth / 2);
+        itemWidth = items[0]?.offsetWidth ?? 0;
+        measuredFor = period;
       }
-    };
+      const now = performance.now();
+      const mid = offset + width / 2;
+      const reach = width / 2 + itemWidth / 2;
+      const aloud = speakingRef.current;
 
-    // Mouse drag; touch and trackpads already scroll natively. A drag never counts as
-    // a click on the sound button underneath it.
-    const onDown = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      dragging = paused = true;
-      moved = 0;
-      dragX = e.clientX;
-      dragStart = el.scrollLeft;
-    };
-    const onMove = (e: PointerEvent) => {
-      if (!dragging) return;
-      moved = Math.max(moved, Math.abs(e.clientX - dragX));
-      if (moved > 4) {
-        el.setPointerCapture(e.pointerId);
-        el.style.cursor = "grabbing";
-        el.scrollLeft = dragStart - (e.clientX - dragX);
-      }
-    };
-    const onUp = (e: PointerEvent) => {
-      if (!dragging) return;
-      dragging = false;
-      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
-      el.style.cursor = "";
-      pos = el.scrollLeft;
-      paused = false;
-    };
-    const onClickCapture = (e: MouseEvent) => {
-      if (moved > 4) {
-        e.stopPropagation();
-        e.preventDefault();
-        moved = 0;
-      }
-    };
-
-    let frame = 0;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const dt = (now - last) / (1000 / 60);
-      last = now;
-      const speakingIndex = speakingRef.current;
-
-      if (target.current !== null) {
-        // Glide the chosen film to the centre.
-        const goal = centreOf(target.current) - el.clientWidth / 2;
-        pos += (goal - pos) * Math.min(1, 0.1 * dt);
-        el.scrollLeft = pos;
-        if (Math.abs(goal - pos) < 1) target.current = null;
-      } else if (!paused && speakingIndex === null && onScreen) {
-        pos += SPEED * dt;
-        if (pos >= half()) pos -= half();
-        el.scrollLeft = pos;
-      }
-
-      // Breathe: size, softness and stacking follow distance from the centre.
-      const mid = el.scrollLeft + el.clientWidth / 2;
-      const reach = el.clientWidth / 2 + items[0].offsetWidth / 2;
       items.forEach((item, i) => {
-        const d = Math.min(1, Math.abs(centreOf(i) - mid) / reach);
+        const d = Math.min(1, Math.abs(centres[i] - mid) / reach);
         const ease = Math.cos((d * Math.PI) / 2);
         const scale = MIN_SCALE + (1 - MIN_SCALE) * ease;
         item.style.transform = `scale(${scale.toFixed(4)})`;
@@ -189,87 +152,63 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
 
         // Only films in view play; the one speaking aloud keeps going regardless.
         const video = videos[i];
-        const visible = d < 0.98 && onScreen;
-        const shouldPlay = i === speakingIndex || visible;
+        const shouldPlay = i === aloud || (d < 0.98 && onScreen);
         if (shouldPlay && video.paused) tryPlay(i, now);
         else if (!shouldPlay && !video.paused) video.pause();
       });
 
-      // If the speaking film is scrolled away, let it fall quiet again.
-      if (speakingIndex !== null) {
-        const d = Math.abs(centreOf(speakingIndex) - mid) / reach;
-        if (d > 1) {
-          speakingRef.current = null;
-          setSpeaking(null);
-        }
+      // If the speaking film is dragged away, let it fall quiet again.
+      if (aloud !== null && Math.abs(centres[aloud] - mid) / reach > 1) {
+        videos[aloud].muted = true;
+        speakingRef.current = null;
+        setSpeaking(null);
       }
-
-      frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
 
-    el.addEventListener("scroll", onScroll, { passive: true });
-    el.addEventListener("touchstart", onTouchStart, { passive: true });
-    el.addEventListener("touchend", onTouchEnd);
-    el.addEventListener("touchcancel", onTouchEnd);
-    el.addEventListener("pointerdown", onDown);
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerup", onUp);
-    el.addEventListener("pointercancel", onUp);
-    el.addEventListener("click", onClickCapture, true);
     return () => {
-      cancelAnimationFrame(frame);
+      frameRef.current = () => {};
       io.disconnect();
+      window.clearTimeout(attachTimer);
+      window.removeEventListener("load", whenLoaded);
       window.removeEventListener("pointerdown", unlock, { capture: true });
       window.removeEventListener("touchstart", unlock, { capture: true });
-      el.removeEventListener("scroll", onScroll);
-      window.clearTimeout(resumeTimer);
-      el.removeEventListener("touchstart", onTouchStart);
-      el.removeEventListener("touchend", onTouchEnd);
-      el.removeEventListener("touchcancel", onTouchEnd);
-      el.removeEventListener("pointerdown", onDown);
-      el.removeEventListener("pointermove", onMove);
-      el.removeEventListener("pointerup", onUp);
-      el.removeEventListener("pointercancel", onUp);
-      el.removeEventListener("click", onClickCapture, true);
     };
-  }, [clips.length]);
-
-  // Sound follows `speaking`: one film aloud at a time, everything else muted. Muting
-  // can happen at any moment; turning sound on is done in the tap itself (below).
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    el.querySelectorAll("video").forEach((video, i) => {
-      if (i !== speaking) video.muted = true;
-    });
-  }, [speaking]);
+  }, [clips, track, viewport]);
 
   const toggle = (i: number) => {
-    const videos = scroller.current?.querySelectorAll("video");
-    if (!videos) return;
+    const tr = track.current;
+    if (!tr) return;
+    const videos = tr.querySelectorAll("video");
+    const items = tr.querySelectorAll<HTMLElement>("[data-card]");
     if (speaking === i) {
       videos[i].muted = true;
+      speakingRef.current = null;
       setSpeaking(null);
       return;
+    }
+    // Tapped before the page finished loading: give this one film its source now.
+    if (!videos[i].getAttribute("src")) {
+      const clip = clips[i % clips.length];
+      videos[i].src = window.matchMedia(PHONE).matches ? clip.srcSmall : clip.src;
     }
     // Inside the tap, so even strict browsers allow the sound.
     videos.forEach((video, j) => (video.muted = j !== i));
     videos[i].currentTime = 0;
     videos[i].play().catch(() => {});
-    target.current = i;
+    speakingRef.current = i;
     setSpeaking(i);
+    controls.current.centreOn(items[i].offsetLeft + items[i].offsetWidth / 2);
   };
 
-  // The scroller clips what overflows it, so it carries extra padding (offset by a
+  // The viewport clips what overflows it, so it carries extra padding (offset by a
   // negative margin) to leave the films' shadows room to fall softly.
   return (
     <section aria-label={label} className="relative">
       <div
-        ref={scroller}
-        className="relative -my-10 cursor-grab overflow-x-auto overscroll-x-contain py-14 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        ref={viewport}
+        className="relative -my-10 cursor-grab touch-pan-y overflow-hidden py-14 select-none"
       >
-        <ul className="relative flex w-max items-center">
+        <ul ref={track} className="relative flex w-max items-center will-change-transform">
           {cards.map((clip, i) => {
             const copy = i >= clips.length;
             const aloud = speaking === i;
@@ -278,11 +217,10 @@ export function VoicesCarousel({ clips, label }: { clips: readonly VoiceClip[]; 
                 key={i}
                 data-card
                 aria-hidden={copy || undefined}
-                className="relative w-[clamp(15rem,24vw,22rem)] shrink-0 px-2 will-change-transform"
+                className="relative w-[clamp(15rem,24vw,22rem)] shrink-0 px-2"
               >
                 <div className="relative aspect-square overflow-hidden rounded-[1.75rem] bg-exchange-mist shadow-[0_24px_50px_-28px_rgba(6,45,43,0.6)]">
                   <video
-                    src={clip.src}
                     poster={clip.poster}
                     muted
                     loop

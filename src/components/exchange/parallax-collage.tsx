@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
  * The first photo is the anchor and barely moves; each one laid over it travels a little
  * further, so the stack separates gently in depth. Positions come from `layout`, so the
  * same piece makes the two-photo stack in "Who is it for?" and the three-photo one in
- * "What is it?". Still under reduced motion.
+ * "What is it?". Phones overlap the photos by about half as much, so on a narrow screen
+ * no photo hides most of another. Still under reduced motion.
  */
 
 type Slot = { className: string; aspect: string; sizes: string; drift: number };
@@ -23,7 +24,7 @@ const layouts: Record<2 | 3, Slot[]> = {
   2: [
     { className: "w-[85%]", aspect: "aspect-[4/3]", sizes: "(min-width: 1024px) 40vw, 85vw", drift: 24 },
     {
-      className: "relative -mt-16 ml-auto w-[62%]",
+      className: "relative -mt-8 ml-auto w-[62%] lg:-mt-16",
       aspect: "aspect-[4/3]",
       sizes: "(min-width: 1024px) 28vw, 62vw",
       drift: 70,
@@ -32,13 +33,13 @@ const layouts: Record<2 | 3, Slot[]> = {
   3: [
     { className: "w-[78%]", aspect: "aspect-[4/3]", sizes: "(min-width: 1024px) 38vw, 78vw", drift: 20 },
     {
-      className: "relative -mt-24 ml-auto w-[58%]",
+      className: "relative -mt-12 ml-auto w-[58%] lg:-mt-24",
       aspect: "aspect-[3/2]",
       sizes: "(min-width: 1024px) 28vw, 58vw",
       drift: 60,
     },
     {
-      className: "relative -mt-20 ml-[6%] w-[44%]",
+      className: "relative -mt-10 ml-[6%] w-[44%] lg:-mt-20",
       aspect: "aspect-[4/5]",
       sizes: "(min-width: 1024px) 20vw, 44vw",
       drift: 100,
