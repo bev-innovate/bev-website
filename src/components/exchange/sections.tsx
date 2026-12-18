@@ -262,7 +262,13 @@ export function ExchangeWho({
 
         {/* The invitation, then the one action on the page. */}
         <div className="flex flex-col items-center gap-7 rounded-[2rem] bg-exchange-mist px-5 py-10 text-center md:px-10 md:py-14">
-          <Text className="mx-auto text-exchange-ink">{who.membership}</Text>
+          <div className="mx-auto max-w-prose space-y-3">
+            {who.membership.map((line) => (
+              <Text key={line} className="text-exchange-ink">
+                {line}
+              </Text>
+            ))}
+          </div>
           <ButtonLink
             href={who.cta.href}
             target="_blank"

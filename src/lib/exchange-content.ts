@@ -228,8 +228,11 @@ export const exchange = {
           "You are willing to share honestly, listen without judgement, respect confidentiality and offer others the support you would value yourself.",
       },
     ] satisfies ExchangePoint[],
-    membership:
-      "Membership is by invitation. If you have worked with us before and would like to join, let us know and we will be in touch.",
+    /** Shown together above the join button: what membership is, then how to join. */
+    membership: [
+      "The Exchange is a paid membership community, built around honest conversations, shared experience and practical support.",
+      "Membership is by invitation. If you have worked with us before and would like to join, let us know.",
+    ],
     cta: {
       label: "I want to join the Exchange",
       /** The expression-of-interest form, which opens in a new tab. */
